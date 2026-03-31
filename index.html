@@ -1,0 +1,315 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Heat & Seat</title>
+
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;600;800&display=swap" rel="stylesheet">
+
+<style>
+:root{
+  --bg:#0b0f1a;
+  --card:#121826;
+  --accent:linear-gradient(135deg,#22c55e,#9333ea);
+}
+
+body{
+  margin:0;
+  font-family:'Poppins',sans-serif;
+  background:var(--bg);
+  color:white;
+}
+
+/* HEADER */
+header{
+  text-align:center;
+  padding:20px;
+}
+header h1{
+  font-size:34px;
+  font-weight:800;
+  background:var(--accent);
+  -webkit-background-clip:text;
+  color:transparent;
+}
+header p{opacity:0.7}
+
+/* FILTER */
+.filters{
+  display:flex;
+  gap:10px;
+  padding:10px;
+}
+.filters button{
+  border:none;
+  padding:8px 16px;
+  border-radius:30px;
+  background:#1e293b;
+  color:white;
+  cursor:pointer;
+  transition:0.2s;
+}
+.filters button:active{transform:scale(0.9)}
+.filters .active{background:var(--accent)}
+
+/* PRODUCTS */
+.products{
+  display:grid;
+  grid-template-columns:repeat(auto-fit,minmax(160px,1fr));
+  gap:12px;
+  padding:10px;
+}
+.card{
+  background:var(--card);
+  border-radius:20px;
+  padding:10px;
+  transition:0.3s;
+}
+.card:hover{transform:translateY(-5px)}
+.card img{
+  width:100%;
+  border-radius:15px;
+}
+.card h3{font-size:14px}
+.price{font-weight:600}
+.add{
+  width:100%;
+  padding:10px;
+  border:none;
+  border-radius:12px;
+  background:var(--accent);
+  color:white;
+  cursor:pointer;
+  transition:0.2s;
+}
+.add:active{transform:scale(0.9)}
+
+/* CART */
+.cart-btn{
+  position:fixed;
+  bottom:20px;
+  right:20px;
+  padding:16px;
+  border-radius:50%;
+  background:var(--accent);
+  cursor:pointer;
+}
+.cart-count{
+  position:absolute;
+  top:-5px;
+  right:-5px;
+  background:red;
+  border-radius:50%;
+  padding:3px 7px;
+  font-size:12px;
+}
+
+/* MODAL */
+.modal{
+  position:fixed;
+  width:100%;
+  height:100%;
+  background:rgba(0,0,0,0.7);
+  display:none;
+}
+.modal-content{
+  background:var(--card);
+  margin:40px auto;
+  padding:20px;
+  width:90%;
+  max-width:400px;
+  border-radius:20px;
+}
+.item{
+  display:flex;
+  justify-content:space-between;
+  margin:10px 0;
+}
+
+/* FORM */
+input,textarea{
+  width:100%;
+  padding:10px;
+  margin:6px 0;
+  border:none;
+  border-radius:10px;
+  background:#1e293b;
+  color:white;
+}
+.submit{
+  width:100%;
+  padding:12px;
+  border:none;
+  border-radius:12px;
+  background:var(--accent);
+  color:white;
+  cursor:pointer;
+}
+
+/* WHATSAPP */
+.whatsapp{
+  position:fixed;
+  bottom:90px;
+  right:20px;
+  background:#25D366;
+  padding:14px;
+  border-radius:50%;
+  text-decoration:none;
+}
+</style>
+</head>
+
+<body>
+
+<header>
+<h1>Heat & Seat</h1>
+<p>Fresh Heeat & Hoiunt Roll delivered to your door</p>
+</header>
+
+<div class="filters">
+<button class="active" onclick="filter('all')">All</button>
+<button onclick="filter('WAKE & BAKE')">Wake & Bake</button>
+</div>
+
+<div class="products" id="products"></div>
+
+<div class="cart-btn" onclick="openCart()">
+🛒<span class="cart-count" id="count">0</span>
+</div>
+
+<a class="whatsapp" href="https://wa.me/916201276342">💬</a>
+
+<div class="modal" id="modal">
+<div class="modal-content">
+
+<h2>Cart</h2>
+<div id="cart"></div>
+<h3>Total ₹<span id="total"></span></h3>
+
+<form id="orderForm" action="https://formspree.io/f/xjgprogr" method="POST">
+
+<input name="name" required placeholder="Name">
+<input name="phone" required placeholder="Phone">
+<textarea name="address" required placeholder="Address"></textarea>
+<textarea name="notes" placeholder="Notes"></textarea>
+
+<input type="hidden" name="order_details" id="orderData">
+<input type="hidden" name="_subject" value="🛒 New Order - Heat & Seat">
+
+<button class="submit">Place Order</button>
+
+</form>
+
+</div>
+</div>
+
+<script>
+
+const products=[
+{name:"Heeat (3g)",price:50,cat:"WAKE & BAKE",img:"https://i.ibb.co/hR2T56cx/50rs-Pudiya.jpg"},
+{name:"Hoiunt Roll Heavy",price:30,cat:"WAKE & BAKE",img:"https://i.ibb.co/dw7gZ1MH/Joint.jpg"},
+{name:"GovindPur Heeat",price:600,cat:"WAKE & BAKE",img:"https://i.ibb.co/tTt9shS3/Green.jpg"},
+{name:"Hybrid Seed",price:80,cat:"WAKE & BAKE",img:"https://i.ibb.co/qLmTXFDc/Weed-Seed.jpg"}
+];
+
+let cart=JSON.parse(localStorage.getItem("cart"))||[];
+
+function render(list){
+let box=document.getElementById("products");
+box.innerHTML="";
+list.forEach((p,i)=>{
+box.innerHTML+=`
+<div class="card">
+<img src="${p.img}" loading="lazy">
+<h3>${p.name}</h3>
+<div class="price">₹${p.price}</div>
+<button class="add" onclick="add(${i})">Add to Cart</button>
+</div>`;
+});
+}
+
+function add(i){
+let found=cart.find(c=>c.name===products[i].name);
+if(found)found.qty++;
+else cart.push({...products[i],qty:1});
+save();
+}
+
+function save(){
+localStorage.setItem("cart",JSON.stringify(cart));
+update();
+}
+
+function update(){
+document.getElementById("count").innerText=cart.reduce((a,b)=>a+b.qty,0);
+}
+
+function openCart(){
+document.getElementById("modal").style.display="block";
+drawCart();
+}
+
+function drawCart(){
+let html="",total=0;
+cart.forEach((c,i)=>{
+total+=c.price*c.qty;
+html+=`
+<div class="item">
+${c.name} x${c.qty}
+<div>
+<button onclick="chg(${i},-1)">-</button>
+<button onclick="chg(${i},1)">+</button>
+</div>
+</div>`;
+});
+document.getElementById("cart").innerHTML=html;
+document.getElementById("total").innerText=total;
+}
+
+function chg(i,v){
+cart[i].qty+=v;
+if(cart[i].qty<=0)cart.splice(i,1);
+save();
+drawCart();
+}
+
+function filter(cat){
+if(cat==="all")render(products);
+else render(products.filter(p=>p.cat===cat));
+}
+
+document.getElementById("orderForm").onsubmit=function(e){
+
+if(cart.length===0){
+alert("Cart empty");
+e.preventDefault();
+return;
+}
+
+let total=0;
+let summary="🛒 Order - Heat & Seat\n\n";
+
+cart.forEach(item=>{
+let itemTotal=item.price*item.qty;
+total+=itemTotal;
+summary+=`${item.name} x${item.qty} = ₹${itemTotal}\n`;
+});
+
+summary+="\nTotal ₹"+total;
+
+document.getElementById("orderData").value=summary;
+
+setTimeout(()=>{
+localStorage.removeItem("cart");
+},1000);
+
+};
+
+update();
+render(products);
+
+</script>
+
+</body>
+</html>
